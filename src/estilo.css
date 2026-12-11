@@ -1,0 +1,101 @@
+/* Mesmas cores do app Android */
+:root {
+  --ouro: #a8741f;
+  --ouro-claro: #f6ecd9;
+  --tinta: #1d1a16;
+  --mudo: #6f675d;
+  --fundo: #faf8f4;
+  --linha: #e4ddd1;
+  --erro: #b3261e;
+  --ok: #2e7d32;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--fundo); color: var(--tinta); }
+body {
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+[hidden] { display: none !important; }
+h1 { font-size: 28px; font-weight: 800; margin: 4px 0 6px; }
+h2 { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+
+.centro { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.caixa { width: 100%; max-width: 420px; }
+.tela { max-width: 640px; margin: 0 auto; }
+.conteudo { padding: 16px 16px 96px; }
+
+.marca { color: var(--ouro); font-weight: 800; letter-spacing: 1.5px; font-size: 12px; }
+.texto { color: var(--tinta); font-size: 15px; }
+.mudo { color: var(--mudo); font-size: 13px; }
+.uma-linha { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rotulo { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+
+/* 16px nos campos: abaixo disso o Safari do iPhone dá zoom ao tocar */
+.campo {
+  width: 100%; border: 1px solid var(--linha); background: #fff; border-radius: 10px;
+  padding: 10px 12px; font: inherit; font-size: 16px; color: var(--tinta); appearance: none;
+}
+.campo:focus { outline: 2px solid var(--ouro); outline-offset: -1px; }
+.area { min-height: 90px; resize: vertical; }
+
+.erro { color: var(--erro); background: #fdecea; padding: 10px; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
+.erro.junto { margin: 6px 0 0; }
+.erro.margem { margin: 0 16px 8px; }
+.sucesso { color: var(--ok); background: #e8f5e9; padding: 10px; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
+.dica { color: var(--mudo); font-size: 13px; background: var(--ouro-claro); border-radius: 10px; padding: 10px 12px; margin-top: 16px; }
+details.dica { margin: 0 0 12px; }
+details.dica summary { color: var(--ouro); font-weight: 700; cursor: pointer; }
+
+.link { background: none; border: 0; color: var(--ouro); font-weight: 700; font-size: 15px; padding: 4px; text-decoration: none; }
+.centralizado { display: block; margin: 12px auto 0; }
+
+.cabecalho { display: flex; align-items: center; padding: 10px 16px; gap: 12px; }
+.cabecalho-nome { flex: 1; min-width: 0; }
+.abas { display: flex; border-bottom: 1px solid var(--linha); margin-bottom: 4px; position: sticky; top: 0; background: var(--fundo); z-index: 1; }
+.aba { flex: 1; padding: 12px 0; background: none; border: 0; border-bottom: 3px solid transparent; font-weight: 700; color: var(--mudo); font-size: 15px; }
+.aba.ativa { border-color: var(--ouro); color: var(--ouro); }
+
+.secao { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.linha { display: flex; gap: 10px; }
+.linha > div { flex: 1; min-width: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { border: 1px solid var(--linha); border-radius: 999px; padding: 8px 12px; background: var(--fundo); font-size: 14px; color: var(--tinta); }
+.chip.grande { padding: 12px; flex-grow: 1; font-weight: 700; text-align: center; }
+.chip.ativo { background: var(--ouro); border-color: var(--ouro); color: #fff; }
+
+.botao { display: block; width: 100%; background: var(--ouro); color: #fff; border: 0; border-radius: 12px; padding: 15px; font-weight: 800; font-size: 16px; margin-top: 8px; }
+.botao-scanner { display: block; width: 100%; background: var(--ouro); color: #fff; border: 0; border-radius: 12px; padding: 14px; font-weight: 800; font-size: 16px; margin: 4px 0 8px; }
+.botao-scanner span { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; opacity: 0.9; }
+.botoes-sec { display: flex; gap: 8px; margin-bottom: 12px; }
+.botao-sec { flex: 1; background: none; border: 1.5px solid var(--ouro); border-radius: 10px; padding: 12px 0; color: var(--ouro); font-weight: 700; font-size: 14px; }
+.atualizar { display: block; width: 100%; margin-bottom: 12px; }
+
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linha); }
+.item-nome { flex: 1; min-width: 0; }
+.miniatura { width: 48px; height: 64px; border-radius: 6px; background: var(--linha); object-fit: cover; flex-shrink: 0; }
+.miniatura.pdf { display: flex; align-items: center; justify-content: center; background: var(--ouro-claro); color: var(--ouro); font-weight: 700; }
+.icone { width: 36px; height: 36px; background: none; border: 0; font-size: 18px; font-weight: 700; color: var(--tinta); flex-shrink: 0; }
+.icone.vermelho { color: var(--erro); }
+
+.fase { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.girando { width: 32px; height: 32px; border: 3px solid var(--ouro-claro); border-top-color: var(--ouro); border-radius: 50%; animation: girar 0.8s linear infinite; margin: 16px auto; }
+.girando.pequeno { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.cartao { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+.cartao-topo { display: flex; align-items: center; gap: 8px; }
+.cartao-topo .texto { flex: 1; min-width: 0; }
+.cartao-links { display: flex; gap: 16px; margin-top: 8px; }
+.resumo { margin: 6px 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.etiqueta { border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.etiqueta.mudo { color: var(--mudo); }
+.etiqueta.ouro { color: var(--ouro); }
+.etiqueta.ok { color: var(--ok); }
+.etiqueta.vermelho { color: var(--erro); }
