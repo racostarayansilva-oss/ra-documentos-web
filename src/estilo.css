@@ -30,6 +30,11 @@ p { margin: 0 0 8px; }
 .tela { max-width: 640px; margin: 0 auto; }
 .conteudo { padding: 16px 16px 96px; }
 
+/* O arquivo do logo é quadrado (ícone do app): aqui aparece só o círculo */
+.logo, .logo-topo { clip-path: circle(47.6%); flex-shrink: 0; }
+.logo { display: block; margin: 0 auto 4px; }
+.centro-texto { text-align: center; }
+
 .marca { color: var(--ouro); font-weight: 800; letter-spacing: 1.5px; font-size: 12px; }
 .texto { color: var(--tinta); font-size: 15px; }
 .mudo { color: var(--mudo); font-size: 13px; }

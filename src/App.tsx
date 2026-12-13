@@ -54,9 +54,9 @@ function Login() {
   return (
     <Centro>
       <form onSubmit={entrar}>
-        <div className="marca">RA COSTA</div>
-        <h1>RA Documentos</h1>
-        <p className="mudo">Entre com o e-mail e a senha que o escritório te enviou.</p>
+        <img className="logo" src="/app/logo-512.png" alt="RA Costa Advocacia & Consultoria" width={168} height={168} />
+        <h1 className="centro-texto">RA Documentos</h1>
+        <p className="mudo centro-texto">Entre com o e-mail e a senha que o escritório te enviou.</p>
         <label className="rotulo" htmlFor="email">E-mail</label>
         <input id="email" className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoComplete="username" />
         <label className="rotulo" htmlFor="senha">Senha</label>
@@ -146,6 +146,7 @@ function Principal() {
   return (
     <div className="tela">
       <header className="cabecalho">
+        <img className="logo-topo" src="/app/logo-192.png" alt="" width={44} height={44} />
         <div className="cabecalho-nome">
           <div className="marca">RA DOCUMENTOS</div>
           <div className="mudo uma-linha">{op.nome}{op.souCorretor ? ' · corretor' : ''}</div>
