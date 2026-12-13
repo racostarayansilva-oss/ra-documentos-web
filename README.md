@@ -21,9 +21,12 @@ O servidor, o painel do escritório e o app Android ficam no repositório
   No Envio inicial, a seção do INSS fica oculta.
 - **CPF** com máscara 000.000.000-00 (no máximo 11 números) e **telefone** com máscara (00) 00000-0000.
 - **Documentos:**
-  - **Escanear documento:** câmera ao vivo que marca as bordas da folha, corta, endireita e clareia o papel.
-    Os cantos podem ser ajustados com o dedo, e dá para escanear várias páginas seguidas. Sem permissão para a câmera,
-    o app usa a foto comum e corta do mesmo jeito.
+  - **Escanear documento:** câmera ao vivo que acha a folha e **dispara sozinha** quando ela está parada (ou no botão,
+    em modo manual), uma página atrás da outra. Corta, endireita, tira as sombras e põe em pé o texto deitado. Tem lanterna
+    (se o aparelho permitir) e importa da galeria. Sem permissão para a câmera, usa a foto comum e corta do mesmo jeito.
+  - **Ver e editar:** toque na página, na lista ou no scanner. Ampliar, cortar, girar, filtros (automático, original, cinza,
+    preto e branco), apagar manchas, mudar a ordem, refazer e excluir. A foto original fica guardada no rascunho: dá para
+    editar de novo sem perder qualidade.
   - **Tirar foto**, **Fotos** (várias de uma vez) e **PDF**. Pode misturar e reordenar.
   - Alternativa: o scanner do próprio iPhone (app Notas, *Escanear Documentos*).
     Salve em Arquivos e anexe pelo botão PDF. O app explica isso na tela.
@@ -35,8 +38,8 @@ O servidor, o painel do escritório e o app Android ficam no repositório
 ### Diferença para o Android
 
 O app Android usa o scanner do Google (ML Kit), que não existe para sites no iPhone. Aqui o scanner é próprio
-([src/folha.ts](src/folha.ts)) e roda no aparelho. Ele não dispara sozinho e pode não achar as bordas com pouca luz
-ou papel branco sobre mesa clara: nesses casos, arraste os cantos.
+([src/folha.ts](src/folha.ts)), com as mesmas funções principais, e roda no aparelho. A detecção usa cálculo de imagem, não IA:
+com pouca luz ou papel branco sobre mesa branca, pode não achar as bordas. Nesses casos, arraste os cantos em **Cortar**.
 
 ## Desenvolvimento
 
@@ -69,8 +72,11 @@ Precisa da chave SSH da VPS em `~/.ssh/ra_connect_vps` (ou `CHAVE=...`).
 | [src/App.tsx](src/App.tsx) | Telas: login, troca de senha, Novo envio e Meus envios |
 | [src/api.ts](src/api.ts) | Chamadas ao servidor (`/api`), com o mesmo formato do app Android |
 | [src/pdf.ts](src/pdf.ts) | Redução das fotos e montagem do PDF |
-| [src/Scanner.tsx](src/Scanner.tsx) | Tela do scanner: câmera ao vivo e ajuste dos cantos |
-| [src/folha.ts](src/folha.ts) | Detecção das bordas, corte em perspectiva e clareamento do papel |
+| [src/Scanner.tsx](src/Scanner.tsx) | Scanner: câmera ao vivo, galeria e lanterna |
+| [src/Revisao.tsx](src/Revisao.tsx) | Ver e editar as páginas |
+| [src/captura.ts](src/captura.ts) | Captura automática: folha parada, sem repetir a página |
+| [src/pagina.ts](src/pagina.ts) | Foto original + ajustes: monta e refaz a página |
+| [src/folha.ts](src/folha.ts) | Detecção das bordas, corte em perspectiva, filtros e posição do texto |
 | [src/rascunho.ts](src/rascunho.ts) | Rascunho guardado no iPhone (formulário e documentos) |
 | [src/mascaras.ts](src/mascaras.ts) | Máscaras de CPF e telefone (cópia da do app Android) |
 | [public/sw.js](public/sw.js) | Service worker: abre como app; nunca guarda dados da API |

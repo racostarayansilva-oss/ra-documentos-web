@@ -39,33 +39,35 @@ function cruzar(a: Reta, b: Reta): Ponto | null {
  */
 export function acharFolha({ data, width: w, height: h }: Pixels): Cantos | null {
   const n = w * h;
-  let cinza = new Float32Array(n);
-  for (let i = 0; i < n; i++) cinza[i] = data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11;
-  for (let vez = 0; vez < 2; vez++) {
-    const s = cinza.slice();
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
+  const gx = new Float32Array(n), gy = new Float32Array(n), forca = new Float32Array(n);
+  // Contorno em cada canal de cor, valendo o mais forte: a folha branca aparece até em mesa clara de outra cor
+  for (let canal = 0; canal < 3; canal++) {
+    let cor = new Float32Array(n);
+    for (let i = 0; i < n; i++) cor[i] = data[i * 4 + canal];
+    for (let vez = 0; vez < 2; vez++) {
+      const s = cor.slice();
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          s[i] = (cor[i - w - 1] + cor[i - w] + cor[i - w + 1] + cor[i - 1] + cor[i] + cor[i + 1]
+            + cor[i + w - 1] + cor[i + w] + cor[i + w + 1]) / 9;
+        }
+      }
+      cor = s;
+    }
+    for (let y = 2; y < h - 2; y++) {
+      for (let x = 2; x < w - 2; x++) {
         const i = y * w + x;
-        s[i] = (cinza[i - w - 1] + cinza[i - w] + cinza[i - w + 1] + cinza[i - 1] + cinza[i] + cinza[i + 1]
-          + cinza[i + w - 1] + cinza[i + w] + cinza[i + w + 1]) / 9;
+        const a = cor[i - w - 1], b = cor[i - w], c = cor[i - w + 1], d = cor[i - 1], e = cor[i + 1];
+        const f = cor[i + w - 1], g = cor[i + w], k = cor[i + w + 1];
+        const sx = (c + 2 * e + k - a - 2 * d - f) / 4, sy = (f + 2 * g + k - a - 2 * b - c) / 4;
+        const m = Math.hypot(sx, sy);
+        if (m > forca[i]) { forca[i] = m; gx[i] = sx; gy[i] = sy; }
       }
     }
-    cinza = s;
   }
-
-  const gx = new Float32Array(n), gy = new Float32Array(n), forca = new Float32Array(n);
   const hist = new Uint32Array(512);
-  for (let y = 2; y < h - 2; y++) {
-    for (let x = 2; x < w - 2; x++) {
-      const i = y * w + x;
-      const a = cinza[i - w - 1], b = cinza[i - w], c = cinza[i - w + 1], d = cinza[i - 1], e = cinza[i + 1];
-      const f = cinza[i + w - 1], g = cinza[i + w], k = cinza[i + w + 1];
-      gx[i] = (c + 2 * e + k - a - 2 * d - f) / 4;
-      gy[i] = (f + 2 * g + k - a - 2 * b - c) / 4;
-      forca[i] = Math.hypot(gx[i], gy[i]);
-      hist[Math.min(511, Math.round(forca[i]))]++;
-    }
-  }
+  for (let i = 0; i < n; i++) hist[Math.min(511, Math.round(forca[i]))]++;
   let limite = 511;
   for (let soma = 0; limite > 0 && soma + hist[limite] < n * 0.2; limite--) soma += hist[limite];
   limite = Math.max(5, limite);
@@ -198,7 +200,12 @@ export function acharFolha({ data, width: w, height: h }: Pixels): Cantos | null
     if (novo.some((p, i) => !p || dist(p, q[i]) > 14) || !areaConvexa(novo as Cantos)) break;
     melhor = novo as Cantos;
   }
-  return (melhor.map((p) => ({ x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) })) as Cantos);
+  // Entra um fio (0,8%) para dentro do papel: não sobra a linha escura da mesa na borda
+  const cx = melhor.reduce((t, p) => t + p.x, 0) / 4, cy = melhor.reduce((t, p) => t + p.y, 0) / 4;
+  return melhor.map((p) => ({
+    x: Math.min(w, Math.max(0, p.x + (cx - p.x) * 0.008)),
+    y: Math.min(h, Math.max(0, p.y + (cy - p.y) * 0.008)),
+  })) as Cantos;
 }
 
 /** Transformação de perspectiva que leva o retângulo 0,0–w,h aos quatro cantos da folha na foto. */
@@ -314,5 +321,67 @@ export function clarearPapel({ data, width: w, height: h }: Pixels): void {
       data[i + 2] *= ganho;
     }
   }
+  // Tira o tom amarelado da luz: deixa o papel neutro, com limite para não descolorir papel colorido
+  const soma = [0, 0, 0];
+  let claros = 0;
+  for (let i = 0; i < data.length; i += 16) {
+    if (luz(data, i) > 200) { for (let k = 0; k < 3; k++) soma[k] += data[i + k]; claros++; }
+  }
+  if (claros) {
+    const alvo = Math.max(...soma);
+    const ganho = soma.map((s) => Math.min(1.15, alvo / s));
+    for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) data[i + k] *= ganho[k];
+  }
   ajustarNiveis(data);
+}
+
+const luz = (d: Uint8ClampedArray, i: number) => (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+
+export type Filtro = 'auto' | 'original' | 'cinza' | 'pb';
+
+export function aplicarFiltro(p: Pixels, filtro: Filtro): void {
+  if (filtro === 'original') return;
+  clarearPapel(p);
+  if (filtro === 'auto') return;
+  const { data } = p;
+  for (let i = 0; i < data.length; i += 4) {
+    const v = luz(data, i);
+    data[i] = data[i + 1] = data[i + 2] = filtro === 'pb' ? ((v - 120) * 255) / 70 : v;
+  }
+}
+
+/**
+ * Página com as linhas de texto deitadas: quantos quartos de volta (1 ou 3) para ficar em pé. 0 = já está em pé,
+ * ou não há texto suficiente para ter certeza. O lado certo sai das letras: há mais hastes para cima (b, d, l, t)
+ * e maiúsculas do que para baixo (p, q, g).
+ */
+export function giroDoTexto(p: Pixels): number {
+  const { data, width: w, height: h } = p;
+  const x0 = Math.round(w * 0.05), x1 = Math.round(w * 0.95), y0 = Math.round(h * 0.05), y1 = Math.round(h * 0.95);
+  const lins = new Float32Array(y1 - y0), cols = new Float32Array(x1 - x0);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (luz(data, (y * w + x) * 4) < 120) { lins[y - y0]++; cols[x - x0]++; }
+  }
+  const tinta = lins.reduce((t, v) => t + v, 0);
+  if (tinta < (x1 - x0) * (y1 - y0) * 0.004) return 0;
+  // Texto em linhas alterna tinta e branco: o perfil na direção das linhas oscila muito mais
+  const oscila = (v: Float32Array) => {
+    let s = 0;
+    for (let i = 4; i < v.length; i++) s += (v[i] - v[i - 4]) ** 2;
+    return s * v.length;
+  };
+  if (oscila(cols) < 2.5 * oscila(lins)) return 0;
+  let antes = 0, depois = 0;
+  for (let i = 0; i < cols.length;) {
+    if (cols[i] < 1) { i++; continue; }
+    let f = i, pico = 0;
+    while (f < cols.length && cols[f] >= 1) pico = Math.max(pico, cols[f++]);
+    let a = i, b = f - 1;
+    while (cols[a] < pico * 0.5) a++;
+    while (cols[b] < pico * 0.5) b--;
+    for (let k = i; k < a; k++) antes += cols[k];
+    for (let k = b + 1; k < f; k++) depois += cols[k];
+    i = f;
+  }
+  return antes >= depois ? 1 : 3;
 }

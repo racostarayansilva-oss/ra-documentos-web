@@ -182,7 +182,8 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const topo = useRef<HTMLDivElement>(null);
-  const [escaneando, setEscaneando] = useState(false);
+  // '' = câmera; id = abre a página para ver e editar
+  const [scanner, setScanner] = useState<string | null>(null);
   const entradaCamera = useRef<HTMLInputElement>(null);
   const entradaGaleria = useRef<HTMLInputElement>(null);
   const entradaPdf = useRef<HTMLInputElement>(null);
@@ -247,6 +248,17 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
     const y = [...x];
     const j = i + d;
     if (j < 0 || j >= y.length) return x;
+    [y[i], y[j]] = [y[j], y[i]];
+    return y;
+  });
+
+  /** Na revisão aparecem só as fotos: troca de lugar com a foto vizinha, pulando os PDFs. */
+  const moverPagina = (id: string, d: -1 | 1) => setItens((x) => {
+    const i = x.findIndex((y) => y.id === id);
+    let j = i + d;
+    while (x[j] && x[j].tipo !== 'foto') j += d;
+    if (i < 0 || !x[j]) return x;
+    const y = [...x];
     [y[i], y[j]] = [y[j], y[i]];
     return y;
   });
@@ -359,18 +371,25 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
         <input ref={entradaGaleria} type="file" accept="image/*" multiple hidden onChange={(e) => escolhidos(e, adicionarFotos)} />
         <input ref={entradaPdf} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => escolhidos(e, adicionarPdfs)} />
 
-        <button className="botao-scanner" disabled={ocupado} onClick={() => setEscaneando(true)}>
+        <button className="botao-scanner" disabled={ocupado} onClick={() => setScanner('')}>
           Escanear documento
-          <span>Acha as bordas, corta e endireita a folha · várias páginas seguidas</span>
+          <span>Escaneia sozinho: acha as bordas, corta, endireita e tira as sombras</span>
         </button>
         <div className="botoes-sec">
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaCamera.current?.click()}>Tirar foto</button>
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaGaleria.current?.click()}>Fotos</button>
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaPdf.current?.click()}>PDF</button>
         </div>
-        {escaneando && (
-          <Scanner aoFechar={() => setEscaneando(false)}
-            aoAdicionar={(arquivo) => setItens((x) => [...x, { id: novoId(), tipo: 'foto', arquivo, nome: 'Página escaneada', paginas: 1 }])} />
+        {scanner !== null && (
+          <Scanner paginas={itens.filter((x) => x.tipo === 'foto')} inicial={scanner || undefined} aoFechar={() => setScanner(null)}
+            aoAdicionar={(p) => {
+              const id = novoId();
+              setItens((x) => [...x, { ...p, id, tipo: 'foto', nome: 'Página escaneada', paginas: 1 }]);
+              return id;
+            }}
+            aoTrocar={(id, p) => setItens((x) => x.map((y) => (y.id === id ? { ...y, ...p } : y)))}
+            aoExcluir={(id) => setItens((x) => x.filter((y) => y.id !== id))}
+            aoMover={moverPagina} />
         )}
         <details className="dica">
           <summary>Prefere o scanner do iPhone?</summary>
@@ -380,11 +399,23 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
 
         {itens.map((it, i) => (
           <div key={it.id} className="item">
-            {it.tipo === 'foto' ? <Miniatura arquivo={it.arquivo} /> : <div className="miniatura pdf">PDF</div>}
-            <div className="item-nome">
-              <div className="texto uma-linha">{i + 1}. {it.nome}</div>
-              <div className="mudo">{it.paginas} página(s)</div>
-            </div>
+            {it.tipo === 'foto' ? (
+              <button className="item-abrir" disabled={ocupado} onClick={() => setScanner(it.id)}>
+                <Miniatura arquivo={it.arquivo} />
+                <span className="item-nome">
+                  <span className="texto uma-linha">{i + 1}. {it.nome}</span>
+                  <span className="ver">Ver e editar</span>
+                </span>
+              </button>
+            ) : (
+              <>
+                <div className="miniatura pdf">PDF</div>
+                <div className="item-nome">
+                  <div className="texto uma-linha">{i + 1}. {it.nome}</div>
+                  <div className="mudo">{it.paginas} página(s)</div>
+                </div>
+              </>
+            )}
             <button className="icone" aria-label="Subir" onClick={() => mover(i, -1)}>↑</button>
             <button className="icone" aria-label="Descer" onClick={() => mover(i, 1)}>↓</button>
             <button className="icone vermelho" aria-label="Remover" onClick={() => setItens((x) => x.filter((y) => y.id !== it.id))}>✕</button>

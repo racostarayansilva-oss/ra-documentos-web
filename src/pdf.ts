@@ -1,5 +1,7 @@
 // Fotos e PDFs do envio: reduz as fotos no próprio iPhone e junta tudo, na ordem da lista, num PDF só
 // (é o arquivo que vai para o servidor, igual ao app Android).
+import type { Edicao } from './pagina';
+
 // A biblioteca de PDF (~500 KB) só é baixada quando precisa: o app abre mais rápido no 4G.
 const pdfLib = () => import('pdf-lib');
 
@@ -9,6 +11,8 @@ export interface Item {
   arquivo: Blob;
   nome: string;
   paginas: number;
+  /** Foto original e ajustes, para editar a página de novo. Não vai no envio. */
+  edicao?: Edicao;
 }
 
 const A4 = { largura: 595.28, altura: 841.89 };
@@ -66,8 +70,8 @@ export async function prepararFoto(arquivo: Blob): Promise<Blob> {
 }
 
 /** Gera o JPEG da página e esvazia o canvas. */
-export async function paraJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.65));
+export async function paraJpeg(canvas: HTMLCanvasElement, qualidade = 0.65): Promise<Blob> {
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', qualidade));
   canvas.width = 0; // libera a memória já (o Safari do iPhone tem limite para imagens abertas)
   canvas.height = 0;
   if (!blob) throw new Error('O navegador não conseguiu preparar a foto.');

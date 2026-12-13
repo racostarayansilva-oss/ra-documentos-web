@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { aplicarMascara, mascaraCpf, mascaraTelefone } from './mascaras';
 import { ajustarNiveis } from './pdf';
-import { acharFolha, areaConvexa, clarearPapel, endireitar, type Cantos, type Pixels } from './folha';
+import { CapturaAutomatica } from './captura';
+import { antesDeGirar } from './pagina';
+import { acharFolha, aplicarFiltro, areaConvexa, clarearPapel, endireitar, type Cantos, type Pixels } from './folha';
 
 describe('máscaras', () => {
   it('CPF: formata e corta em 11 números', () => {
@@ -72,6 +74,45 @@ describe('scanner', () => {
     for (const [x, y] of [[5, 5], [r.width - 6, 5], [r.width - 6, r.height - 6], [5, r.height - 6]]) {
       expect(r.data[(y * r.width + x) * 4]).toBeGreaterThan(225);
     }
+  });
+
+  it('captura automática: dispara parada, uma vez por folha', () => {
+    const a = new CapturaAutomatica(), com = cena(60, 220), sem = cena(60, 0, false);
+    expect(a.avaliar(com, folha, 0).disparar).toBe(false);
+    expect(a.avaliar(com, folha, 500).disparar).toBe(false);
+    expect(a.avaliar(com, folha, 1000).disparar).toBe(true);
+    a.capturou(com, folha);
+    for (let t = 1100; t < 5000; t += 130) expect(a.avaliar(com, folha, t)).toMatchObject({ disparar: false, aviso: 'proxima' });
+    // Tirou a folha e pôs a mesma de volta: avisa, sem escanear de novo
+    a.avaliar(sem, null, 5000);
+    a.avaliar(com, folha, 5100);
+    expect(a.avaliar(com, folha, 6500)).toMatchObject({ disparar: false, aviso: 'repetida' });
+  });
+
+  it('captura automática: folha em movimento ou cortada não dispara', () => {
+    const a = new CapturaAutomatica(), img = cena(60, 220);
+    for (let i = 0; i < 12; i++) {
+      const c = folha.map((p) => ({ x: p.x + (i % 2) * 9, y: p.y })) as Cantos;
+      expect(a.avaliar(img, c, i * 300).disparar).toBe(false);
+    }
+    const fora = folha.map((p) => ({ x: p.x, y: p.y === 40 ? 0 : p.y })) as Cantos;
+    expect(a.avaliar(img, fora, 9999).aviso).toBe('cortada');
+  });
+
+  it('filtro preto e branco: só sobra papel branco e tinta preta', () => {
+    const r = endireitar(cena(60, 200), folha);
+    aplicarFiltro(r, 'pb');
+    let meio = 0;
+    for (let i = 0; i < r.data.length; i += 4) if (r.data[i] > 40 && r.data[i] < 215) meio++;
+    expect(meio / (r.width * r.height)).toBeLessThan(0.1);
+  });
+
+  it('girar: quatro voltas passam pelos cantos certos', () => {
+    const p = { x: 0.2, y: 0.1 };
+    expect(antesDeGirar({ x: 0.9, y: 0.2 }, 1)).toEqual({ x: 0.2, y: expect.closeTo(0.1) });
+    expect(antesDeGirar({ x: 0.8, y: 0.9 }, 2)).toEqual({ x: expect.closeTo(0.2), y: expect.closeTo(0.1) });
+    expect(antesDeGirar({ x: 0.1, y: 0.8 }, 3)).toEqual({ x: expect.closeTo(0.2), y: 0.1 });
+    expect(antesDeGirar(p, 0)).toEqual(p);
   });
 
   it('cantos cruzados não valem', () => {
