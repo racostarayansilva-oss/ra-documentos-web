@@ -99,3 +99,29 @@ details.dica summary { color: var(--ouro); font-weight: 700; cursor: pointer; }
 .etiqueta.ouro { color: var(--ouro); }
 .etiqueta.ok { color: var(--ok); }
 .etiqueta.vermelho { color: var(--erro); }
+
+/* Scanner: tela cheia, sobre o app */
+.scanner, .scanner-ajuste {
+  position: fixed; inset: 0; z-index: 10; background: #000; color: #fff; display: flex; flex-direction: column;
+  user-select: none; -webkit-user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.scanner-topo { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; font-size: 14px; }
+.scanner-topo span { flex: 1; text-align: right; }
+.scanner-ajuste .scanner-topo span { text-align: center; font-weight: 700; }
+.scanner-topo button { background: none; border: 0; color: #f0b44c; font-weight: 700; font-size: 16px; padding: 10px 0; }
+.scanner-area { flex: 1; min-height: 0; position: relative; }
+/* O desenho (svg) usa o mesmo encaixe do vídeo e da foto: as marcações caem no lugar certo */
+.scanner-area > video, .scanner-area > canvas:not(.lupa), .scanner-area > svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.scanner-ajuste svg { touch-action: none; }
+.folha { fill: rgba(240, 180, 76, 0.22); stroke: #f0b44c; stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.canto { cursor: grab; }
+.bolinha { fill: #fff; stroke: #a8741f; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.lupa { position: absolute; top: 8px; left: 8px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; }
+.lupa.direita { left: auto; right: 8px; }
+.scanner-erro { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 24px; text-align: center; }
+.scanner-dica { text-align: center; font-size: 13px; min-height: 18px; margin: 10px 16px 0; }
+.scanner-pe { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px 18px; min-height: 100px; }
+.disparo { width: 70px; height: 70px; border-radius: 50%; background: #fff; border: 5px solid #000; box-shadow: 0 0 0 4px #fff; }
+.scanner-sec, .scanner-ok { flex: 1; border-radius: 12px; padding: 15px 0; font-weight: 800; font-size: 16px; border: 1.5px solid #fff; background: none; color: #fff; }
+.scanner-ok { background: var(--ouro); border-color: var(--ouro); }

@@ -21,9 +21,11 @@ O servidor, o painel do escritório e o app Android ficam no repositório
   No Envio inicial, a seção do INSS fica oculta.
 - **CPF** com máscara 000.000.000-00 (no máximo 11 números) e **telefone** com máscara (00) 00000-0000.
 - **Documentos:**
-  - **Escanear documento:** abre a câmera e deixa o papel mais branco e o texto mais nítido. Uma página por vez.
+  - **Escanear documento:** câmera ao vivo que marca as bordas da folha, corta, endireita e clareia o papel.
+    Os cantos podem ser ajustados com o dedo, e dá para escanear várias páginas seguidas. Sem permissão para a câmera,
+    o app usa a foto comum e corta do mesmo jeito.
   - **Tirar foto**, **Fotos** (várias de uma vez) e **PDF**. Pode misturar e reordenar.
-  - Muitas folhas: o scanner do próprio iPhone (app Notas, *Escanear Documentos*) corta e endireita sozinho.
+  - Alternativa: o scanner do próprio iPhone (app Notas, *Escanear Documentos*).
     Salve em Arquivos e anexe pelo botão PDF. O app explica isso na tela.
   - As fotos são reduzidas no próprio iPhone (cerca de 300 KB por página) e tudo vira um PDF só, como no Android.
 - **Rascunho:** o que foi preenchido e os documentos anexados ficam guardados no iPhone. Trocar de aba,
@@ -32,9 +34,9 @@ O servidor, o painel do escritório e o app Android ficam no repositório
 
 ### Diferença para o Android
 
-O scanner do app Android (ML Kit do Google) acha as bordas da folha, corta e endireita várias páginas de uma vez.
-Um site não tem acesso a esse scanner no iPhone. Por isso o **Escanear documento** daqui só melhora a foto, e
-para muitas folhas o caminho é o scanner do app Notas.
+O app Android usa o scanner do Google (ML Kit), que não existe para sites no iPhone. Aqui o scanner é próprio
+([src/folha.ts](src/folha.ts)) e roda no aparelho. Ele não dispara sozinho e pode não achar as bordas com pouca luz
+ou papel branco sobre mesa clara: nesses casos, arraste os cantos.
 
 ## Desenvolvimento
 
@@ -66,7 +68,9 @@ Precisa da chave SSH da VPS em `~/.ssh/ra_connect_vps` (ou `CHAVE=...`).
 |---|---|
 | [src/App.tsx](src/App.tsx) | Telas: login, troca de senha, Novo envio e Meus envios |
 | [src/api.ts](src/api.ts) | Chamadas ao servidor (`/api`), com o mesmo formato do app Android |
-| [src/pdf.ts](src/pdf.ts) | Redução das fotos, modo documento e montagem do PDF |
+| [src/pdf.ts](src/pdf.ts) | Redução das fotos e montagem do PDF |
+| [src/Scanner.tsx](src/Scanner.tsx) | Tela do scanner: câmera ao vivo e ajuste dos cantos |
+| [src/folha.ts](src/folha.ts) | Detecção das bordas, corte em perspectiva e clareamento do papel |
 | [src/rascunho.ts](src/rascunho.ts) | Rascunho guardado no iPhone (formulário e documentos) |
 | [src/mascaras.ts](src/mascaras.ts) | Máscaras de CPF e telefone (cópia da do app Android) |
 | [public/sw.js](public/sw.js) | Service worker: abre como app; nunca guarda dados da API |

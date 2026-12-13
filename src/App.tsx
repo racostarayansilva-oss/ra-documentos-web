@@ -3,6 +3,7 @@ import {
   aoMudarLogin, entrar as entrarApi, enviar, lerToken, listarEnvios, opcoes as buscarOpcoes, sair as sairApi, trocarSenha,
   type Envio, type Formulario, type Opcoes,
 } from './api';
+import Scanner from './Scanner';
 import { montarPdf, paginasDoPdf, prepararFoto, type Item } from './pdf';
 import { aplicarMascara, mascaraCpf, mascaraTelefone } from './mascaras';
 import { apagarRascunho, guardarFormulario, guardarItens, lerFormulario, lerItens } from './rascunho';
@@ -181,7 +182,7 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const topo = useRef<HTMLDivElement>(null);
-  const entradaScanner = useRef<HTMLInputElement>(null);
+  const [escaneando, setEscaneando] = useState(false);
   const entradaCamera = useRef<HTMLInputElement>(null);
   const entradaGaleria = useRef<HTMLInputElement>(null);
   const entradaPdf = useRef<HTMLInputElement>(null);
@@ -202,13 +203,13 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
 
   const subir = () => topo.current?.scrollIntoView({ behavior: 'smooth' });
 
-  const adicionarFotos = async (arquivos: File[], documento: boolean) => {
-    setFase(documento ? 'Preparando páginas…' : 'Preparando fotos…');
+  const adicionarFotos = async (arquivos: File[]) => {
+    setFase('Preparando fotos…');
     const novas: Item[] = [];
     try {
       for (let i = 0; i < arquivos.length; i++) {
         if (arquivos.length > 1) setFase(`Preparando fotos… ${i + 1}/${arquivos.length}`);
-        novas.push({ id: novoId(), tipo: 'foto', arquivo: await prepararFoto(arquivos[i], documento), nome: documento ? 'Página escaneada' : 'Foto', paginas: 1 });
+        novas.push({ id: novoId(), tipo: 'foto', arquivo: await prepararFoto(arquivos[i]), nome: 'Foto', paginas: 1 });
       }
     } catch (e: any) {
       alert(e.message);
@@ -354,22 +355,25 @@ function NovoEnvio({ op, aoEnviar }: { op: Opcoes; aoEnviar: () => void }) {
       <Secao titulo={`Documentos${itens.length ? ` · ${totalPaginas} página(s)` : ''}`}>
         <p className="mudo">Use o scanner para as folhas de papel. Pode misturar páginas escaneadas, fotos e PDFs, em qualquer ordem: o escritório separa cada documento.</p>
 
-        <input ref={entradaScanner} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolhidos(e, (a) => adicionarFotos(a, true))} />
-        <input ref={entradaCamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolhidos(e, (a) => adicionarFotos(a, false))} />
-        <input ref={entradaGaleria} type="file" accept="image/*" multiple hidden onChange={(e) => escolhidos(e, (a) => adicionarFotos(a, false))} />
+        <input ref={entradaCamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolhidos(e, adicionarFotos)} />
+        <input ref={entradaGaleria} type="file" accept="image/*" multiple hidden onChange={(e) => escolhidos(e, adicionarFotos)} />
         <input ref={entradaPdf} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => escolhidos(e, adicionarPdfs)} />
 
-        <button className="botao-scanner" disabled={ocupado} onClick={() => entradaScanner.current?.click()}>
+        <button className="botao-scanner" disabled={ocupado} onClick={() => setEscaneando(true)}>
           Escanear documento
-          <span>Foto da folha com o papel mais branco e o texto mais nítido · uma página por vez</span>
+          <span>Acha as bordas, corta e endireita a folha · várias páginas seguidas</span>
         </button>
         <div className="botoes-sec">
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaCamera.current?.click()}>Tirar foto</button>
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaGaleria.current?.click()}>Fotos</button>
           <button className="botao-sec" disabled={ocupado} onClick={() => entradaPdf.current?.click()}>PDF</button>
         </div>
+        {escaneando && (
+          <Scanner aoFechar={() => setEscaneando(false)}
+            aoAdicionar={(arquivo) => setItens((x) => [...x, { id: novoId(), tipo: 'foto', arquivo, nome: 'Página escaneada', paginas: 1 }])} />
+        )}
         <details className="dica">
-          <summary>Muitas folhas? Use o scanner do iPhone</summary>
+          <summary>Prefere o scanner do iPhone?</summary>
           No app <b>Notas</b>, toque no clipe (ou na câmera) e em <b>Escanear Documentos</b>: o iPhone corta e endireita as folhas sozinho.
           Depois toque em Compartilhar, <b>Salvar em Arquivos</b>, e anexe aqui pelo botão <b>PDF</b>.
         </details>

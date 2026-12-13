@@ -14,7 +14,7 @@ export interface Item {
 const A4 = { largura: 595.28, altura: 841.89 };
 const LADO_MAXIMO = 1700;
 
-function carregarImagem(arquivo: Blob): Promise<HTMLImageElement> {
+export function carregarImagem(arquivo: Blob): Promise<HTMLImageElement> {
   return new Promise((resolver, falhar) => {
     const url = URL.createObjectURL(arquivo);
     const img = new Image();
@@ -53,20 +53,20 @@ export function ajustarNiveis(rgba: Uint8ClampedArray): void {
  * Reduz a foto para 1700 px no lado maior e JPEG 65%: legível para a IA e ~300 KB por página.
  * O Safari já entrega a foto na posição certa (gira pela orientação da câmera) e abre HEIC.
  */
-export async function prepararFoto(arquivo: Blob, documento = false): Promise<Blob> {
+export async function prepararFoto(arquivo: Blob): Promise<Blob> {
   const img = await carregarImagem(arquivo);
   const esc = Math.min(1, LADO_MAXIMO / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.naturalWidth * esc);
   canvas.height = Math.round(img.naturalHeight * esc);
-  const ctx = canvas.getContext('2d', { willReadFrequently: documento });
+  const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('O navegador não conseguiu preparar a foto.');
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  if (documento) {
-    const dados = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    ajustarNiveis(dados.data);
-    ctx.putImageData(dados, 0, 0);
-  }
+  return paraJpeg(canvas);
+}
+
+/** Gera o JPEG da página e esvazia o canvas. */
+export async function paraJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.65));
   canvas.width = 0; // libera a memória já (o Safari do iPhone tem limite para imagens abertas)
   canvas.height = 0;
