@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
-  aoMudarLogin, entrar as entrarApi, enviar, lerToken, listarEnvios, opcoes as buscarOpcoes, sair as sairApi, trocarSenha,
-  type Envio, type Formulario, type Opcoes,
+  aoMudarLogin, entrar as entrarApi, enviar, formasLogin, lerToken, textoFormas, listarEnvios, opcoes as buscarOpcoes, sair as sairApi, trocarSenha,
+  type Envio, type FormasLogin, type Formulario, type Opcoes,
 } from './api';
 import Scanner from './Scanner';
 import { montarPdf, paginasDoPdf, prepararFoto, type Item } from './pdf';
@@ -40,6 +40,9 @@ function Carregando() {
 
 function Login() {
   const [email, setEmail] = useState('');
+  const [formas, setFormas] = useState<FormasLogin | null>(null);
+  useEffect(() => { formasLogin().then(setFormas).catch(() => {}); }, []);
+  const rotuloLogin = textoFormas(formas);
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -56,9 +59,9 @@ function Login() {
       <form onSubmit={entrar}>
         <img className="logo" src="/app/logo-512.png" alt="RA Costa Advocacia & Consultoria" width={168} height={168} />
         <h1 className="centro-texto">RA Documentos</h1>
-        <p className="mudo centro-texto">Entre com o e-mail e a senha que o escritório te enviou.</p>
-        <label className="rotulo" htmlFor="email">E-mail</label>
-        <input id="email" className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoComplete="username" />
+        <p className="mudo centro-texto">Entre com o {rotuloLogin.toLowerCase()} e a senha que o escritório te enviou.</p>
+        <label className="rotulo" htmlFor="email">{rotuloLogin}</label>
+        <input id="email" className="campo" type="text" spellCheck={false} autoCorrect="off" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoComplete="username" />
         <label className="rotulo" htmlFor="senha">Senha</label>
         <input id="senha" className="campo" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
         {!!erro && <p className="erro">{erro}</p>}

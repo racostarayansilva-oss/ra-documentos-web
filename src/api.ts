@@ -37,8 +37,21 @@ async function chamar<T>(caminho: string, init: RequestInit = {}): Promise<T> {
   return j as T;
 }
 
-export async function entrar(email: string, senha: string) {
-  const r = await chamar<{ token: string }>('entrar', { method: 'POST', body: JSON.stringify({ email, senha }) });
+export type FormasLogin = { email: boolean; telefone: boolean; usuario: boolean };
+
+/** Formas de entrar liberadas no painel (pública: usada na tela de login). */
+export const formasLogin = () => chamar<FormasLogin>('formas-login');
+
+/** "E-mail, telefone ou usuário", só com as formas ligadas. */
+export function textoFormas(f: FormasLogin | null): string {
+  const nomes = f ? (['email', 'telefone', 'usuario'] as const).filter((k) => f[k]).map((k) => ({ email: 'e-mail', telefone: 'telefone', usuario: 'usuário' })[k]) : [];
+  const t = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} ou ${nomes[nomes.length - 1]}` : nomes[0] || 'e-mail, telefone ou usuário';
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+/** Entra com e-mail, telefone ou usuário (o servidor descobre qual é). */
+export async function entrar(login: string, senha: string) {
+  const r = await chamar<{ token: string }>('entrar', { method: 'POST', body: JSON.stringify({ login, senha }) });
   definirToken(r.token);
 }
 
