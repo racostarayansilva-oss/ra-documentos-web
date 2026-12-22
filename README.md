@@ -34,6 +34,9 @@ O servidor, o painel do escritório e o app Android ficam no repositório
 - **Rascunho:** o que foi preenchido e os documentos anexados ficam guardados no iPhone. Trocar de aba,
   fechar o app ou o Safari recarregar a página não apaga nada. O rascunho é apagado depois do envio e ao sair da conta.
 - **Meus envios:** situação de cada envio, atualizada sozinha enquanto há envio em andamento, com os links da pasta e do dossiê.
+- **Vales:** pedir dinheiro ao escritório (para uma perícia ou outro gasto), acompanhar a aprovação e o pagamento e prestar contas
+  (quanto foi gasto de fato). Em **Perícias**, cadastrar a perícia e registrar quem fez, quem levou o cliente e como foi.
+  A aprovação e o pagamento ficam no painel do escritório.
 
 ### Diferença para o Android
 
@@ -70,6 +73,7 @@ Precisa da chave SSH da VPS em `~/.ssh/ra_connect_vps` (ou `CHAVE=...`).
 | Arquivo | O quê |
 |---|---|
 | [src/App.tsx](src/App.tsx) | Telas: login, troca de senha, Novo envio e Meus envios |
+| [src/Vales.tsx](src/Vales.tsx) | Tela Vales: pedidos de dinheiro, prestação de contas e perícias |
 | [src/api.ts](src/api.ts) | Chamadas ao servidor (`/api`), com o mesmo formato do app Android |
 | [src/pdf.ts](src/pdf.ts) | Redução das fotos e montagem do PDF |
 | [src/Scanner.tsx](src/Scanner.tsx) | Scanner: câmera ao vivo, galeria e lanterna |

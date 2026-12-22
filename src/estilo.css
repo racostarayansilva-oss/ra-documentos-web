@@ -158,3 +158,17 @@ details.dica summary { color: var(--ouro); font-weight: 700; cursor: pointer; }
 .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 16px 20px; }
 .filtros button { border: 1.5px solid #777; border-radius: 10px; background: none; color: #fff; font-weight: 700; font-size: 14px; padding: 13px 0; }
 .filtros button[aria-pressed="true"] { background: var(--ouro); border-color: var(--ouro); }
+
+/* Vales e perícias */
+.chips.separar { margin: 0 0 12px; }
+.conteudo > .botao { margin-bottom: 12px; }
+.resumo-vales { margin: 10px 0; }
+.vermelho-texto { color: var(--erro); }
+.mudo-botao { color: var(--mudo); }
+.titulo-lista { margin: 18px 0 6px; }
+.junto-form { margin-top: 8px; }
+.lista-escolha { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.escolha { text-align: left; border: 1px solid var(--linha); background: var(--fundo); border-radius: 10px; padding: 11px 12px; font-size: 14px; color: var(--tinta); }
+.escolha.ativo { border-color: var(--ouro); background: var(--ouro-claro); font-weight: 700; }
+.caixa-interna { border-left: 3px solid var(--ouro-claro); padding-left: 10px; margin-top: 8px; }
+.sucesso { cursor: pointer; }

@@ -133,3 +133,77 @@ export function enviar(pdf: Blob, dados: Formulario, aoProgredir?: (fracao: numb
     x.send(pdf);
   });
 }
+
+// ---------------------------------------------------------------- vales e perícias
+
+export interface OpcoesVales {
+  /** id de quem está logado */
+  eu: string;
+  podeAprovar: boolean;
+  tiposPericia: Opcao[];
+  situacoesPericia: Opcao[];
+  motivos: Opcao[];
+  situacoesVale: Opcao[];
+  formasPagamento: Opcao[];
+}
+
+export interface TotaisPericia { emAberto: number; pago: number; gasto: number; semPrestacao: number; vales: number; solicitantes: string[] }
+
+export interface Pericia {
+  id: string;
+  clienteNome: string;
+  clienteCpf?: string;
+  tipo: string;
+  data: string;
+  hora?: string;
+  local?: string;
+  perito?: string;
+  acompanhanteNome: string;
+  situacao: 'agendada' | 'realizada' | 'faltou' | 'cancelada';
+  observacoes?: string;
+  totais: TotaisPericia;
+}
+
+export interface Vale {
+  id: string;
+  solicitanteId: string;
+  solicitanteNome: string;
+  criadoPorNome: string;
+  valor: number;
+  motivo: string;
+  descricao?: string;
+  periciaId?: string;
+  pericia?: { id: string; clienteNome: string; data: string; tipo: string; situacao: string };
+  situacao: 'pedido' | 'aprovado' | 'pago' | 'recusado' | 'cancelado';
+  criadoEm: string;
+  motivoRecusa?: string;
+  pagoEm?: string;
+  formaPagamento?: string;
+  gasto?: number;
+  prestacaoObs?: string;
+}
+
+export interface NovaPericia { clienteNome: string; clienteCpf?: string; tipo: string; data: string; hora?: string; local?: string; perito?: string; situacao?: string; observacoes?: string }
+
+const postar = (corpo: unknown) => ({ method: 'POST', body: JSON.stringify(corpo) });
+
+export const opcoesVales = () => chamar<OpcoesVales>('vales/opcoes');
+export const listarVales = () => chamar<{ vales: Vale[] }>('vales').then((r) => r.vales);
+export const listarPericias = () => chamar<{ pericias: Pericia[] }>('pericias').then((r) => r.pericias);
+export const criarPericia = (p: NovaPericia) => chamar<Pericia>('pericias', postar(p));
+export const alterarPericia = (id: string, p: Partial<NovaPericia>) => chamar<Pericia>(`pericias/${id}`, { method: 'PATCH', body: JSON.stringify(p) });
+export const pedirVale = (v: { motivo: string; periciaId?: string; valor: string; descricao: string }) => chamar<Vale>('vales', postar(v));
+export const cancelarVale = (id: string) => chamar<Vale>(`vales/${id}/cancelar`, postar({}));
+export const prestarContas = (id: string, gasto: string, obs: string) => chamar<Vale>(`vales/${id}/prestar-contas`, postar({ gasto, obs }));
+
+/** 1234.5 → "R$ 1.234,50" */
+export const moeda = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/** "2026-12-20" → "20/12/2026" */
+export const dataBr = (s?: string) => (s ? s.split('-').reverse().join('/') : '');
+/** Valor digitado ("150,50", "1.234,56") → número; inválido → NaN. Igual ao servidor. */
+export function lerValor(v: string): number {
+  let s = v.replace(/R\$|\s/g, '');
+  if (!s) return NaN;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+}

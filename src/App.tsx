@@ -4,6 +4,7 @@ import {
   type Envio, type FormasLogin, type Formulario, type Opcoes,
 } from './api';
 import Scanner from './Scanner';
+import Vales from './Vales';
 import { montarPdf, paginasDoPdf, prepararFoto, type Item } from './pdf';
 import { aplicarMascara, mascaraCpf, mascaraTelefone } from './mascaras';
 import { apagarRascunho, guardarFormulario, guardarItens, lerFormulario, lerItens } from './rascunho';
@@ -123,7 +124,7 @@ function TrocarSenha({ aoTrocar }: { aoTrocar: () => void }) {
 // ---------------------------------------------------------------- área logada
 
 function Principal() {
-  const [aba, setAba] = useState<'novo' | 'envios'>('novo');
+  const [aba, setAba] = useState<'novo' | 'envios' | 'vales'>('novo');
   const [op, setOp] = useState<Opcoes | null>(null);
   const [erro, setErro] = useState('');
 
@@ -159,8 +160,9 @@ function Principal() {
       <nav className="abas">
         <button className={`aba${aba === 'novo' ? ' ativa' : ''}`} onClick={() => setAba('novo')}>Novo envio</button>
         <button className={`aba${aba === 'envios' ? ' ativa' : ''}`} onClick={() => setAba('envios')}>Meus envios</button>
+        <button className={`aba${aba === 'vales' ? ' ativa' : ''}`} onClick={() => setAba('vales')}>Vales</button>
       </nav>
-      {fora && (
+      {fora && aba !== 'vales' && (
         <p className="erro margem">
           O servidor ainda não está pronto para receber documentos (falta configurar {[!op.pronto.drive && 'Google Drive', !op.pronto.ia && 'IA'].filter(Boolean).join(', ')}). Avise o escritório.
         </p>
@@ -168,6 +170,7 @@ function Principal() {
       {/* As duas abas ficam montadas: trocar de aba não apaga o que já foi preenchido em "Novo envio" */}
       <main hidden={aba !== 'novo'}><NovoEnvio op={op} aoEnviar={() => setAba('envios')} /></main>
       <main hidden={aba !== 'envios'}><MeusEnvios ativa={aba === 'envios'} /></main>
+      <main hidden={aba !== 'vales'}><Vales ativa={aba === 'vales'} /></main>
     </div>
   );
 }
