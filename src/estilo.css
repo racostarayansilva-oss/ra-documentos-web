@@ -97,7 +97,7 @@ details.dica summary { color: var(--ouro); font-weight: 700; cursor: pointer; }
 .cartao { background: #fff; border: 1px solid var(--linha); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
 .cartao-topo { display: flex; align-items: center; gap: 8px; }
 .cartao-topo .texto { flex: 1; min-width: 0; }
-.cartao-links { display: flex; gap: 16px; margin-top: 8px; }
+.cartao-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .resumo { margin: 6px 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .etiqueta { border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .etiqueta.mudo { color: var(--mudo); }
