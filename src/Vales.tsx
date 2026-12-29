@@ -2,15 +2,20 @@
 // prestar contas depois de receber e registrar as perícias (quem fez, quando, onde). A aprovação e o pagamento são no painel.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  alterarPericia, cancelarVale, criarPericia, dataBr, lerValor, listarPericias, listarVales, moeda, opcoesVales, pedirVale, prestarContas,
+  alterarPericia, cancelarVale, criarPericia, dataBr, lerValor, enviarComprovante, listarPericias, listarVales, moeda, opcoesVales, pedirVale, prestarContas,
   type Opcao, type OpcoesVales, type Pericia, type Vale,
 } from './api';
+import { EscolherComprovante } from './Comprovante';
+import { montarPdf, type Item } from './pdf';
 
 const CLASSE_VALE: Record<Vale['situacao'], string> = { pedido: 'ouro', aprovado: 'ouro', pago: 'ok', recusado: 'vermelho', cancelado: 'mudo' };
 const CLASSE_PERICIA: Record<Pericia['situacao'], string> = { agendada: 'ouro', realizada: 'ok', faltou: 'vermelho', cancelada: 'mudo' };
+const situacaoVale = (v: Vale, ov: OpcoesVales) => (v.antigo && v.situacao === 'pedido' ? 'Antigo, a confirmar' : rotulo(ov.situacoesVale, v.situacao));
 const rotulo = (l: Opcao[], v?: string) => l.find((x) => x.valor === v)?.rotulo || v || '';
 const hoje = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+const mandarComprovante = async (id: string, itens: Item[]) => enviarComprovante(id, await montarPdf(itens));
 
 export default function Vales({ ativa }: { ativa: boolean }) {
   const [parte, setParte] = useState<'vales' | 'pericias'>('vales');
@@ -20,7 +25,7 @@ export default function Vales({ ativa }: { ativa: boolean }) {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   // Formulário aberto: pedir vale (com a perícia já escolhida, se veio de uma perícia) ou nova perícia
-  const [pedindo, setPedindo] = useState<{ periciaId: string } | null>(null);
+  const [pedindo, setPedindo] = useState<{ periciaId: string; antigo?: boolean } | null>(null);
   const [novaPericia, setNovaPericia] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -37,7 +42,7 @@ export default function Vales({ ativa }: { ativa: boolean }) {
 
   const meus = vales.filter((v) => v.solicitanteId === ov.eu);
   const outros = vales.filter((v) => v.solicitanteId !== ov.eu);
-  const aberto = meus.filter((v) => v.situacao === 'pedido' || v.situacao === 'aprovado').reduce((s, v) => s + v.valor, 0);
+  const aberto = meus.filter((v) => !v.antigo && (v.situacao === 'pedido' || v.situacao === 'aprovado')).reduce((s, v) => s + v.valor, 0);
   const semContas = meus.filter((v) => v.situacao === 'pago' && v.gasto === undefined).length;
 
   return (
@@ -52,10 +57,15 @@ export default function Vales({ ativa }: { ativa: boolean }) {
       {parte === 'vales' && (
         <>
           {pedindo ? (
-            <PedirVale ov={ov} pericias={pericias} inicial={pedindo.periciaId} aoCancelar={() => setPedindo(null)}
-              aoPedir={() => feito('Pedido enviado ao escritório. Acompanhe aqui a aprovação e o pagamento.')} />
+            <PedirVale ov={ov} pericias={pericias} inicial={pedindo.periciaId} antigo={pedindo.antigo} aoCancelar={() => setPedindo(null)}
+              aoPedir={feito} />
           ) : (
-            <button className="botao" onClick={() => { setAviso(''); setPedindo({ periciaId: '' }); }}>Pedir vale</button>
+            <>
+              <button className="botao" onClick={() => { setAviso(''); setPedindo({ periciaId: '' }); }}>Pedir vale</button>
+              {!!ov.formasComComprovante && (
+                <button className="botao-sec atualizar" onClick={() => { setAviso(''); setPedindo({ periciaId: '', antigo: true }); }}>Registrar vale antigo (já pago)</button>
+              )}
+            </>
           )}
           {(aberto > 0 || semContas > 0) && (
             <p className="mudo resumo-vales">
@@ -100,6 +110,7 @@ export default function Vales({ ativa }: { ativa: boolean }) {
 
 function CartaoVale({ v, ov, aoMudar, mostrarNome }: { v: Vale; ov: OpcoesVales; aoMudar: () => void; mostrarNome?: boolean }) {
   const [contas, setContas] = useState(false);
+  const [comprovante, setComprovante] = useState<Item[] | null>(null); // null = não está enviando comprovante
   const [gasto, setGasto] = useState('');
   const [obs, setObs] = useState('');
   const [erro, setErro] = useState('');
@@ -109,19 +120,19 @@ function CartaoVale({ v, ov, aoMudar, mostrarNome }: { v: Vale; ov: OpcoesVales;
 
   const agir = async (f: () => Promise<unknown>) => {
     setErro(''); setOcupado(true);
-    try { await f(); setContas(false); aoMudar(); } catch (e: any) { setErro(e.message); } finally { setOcupado(false); }
+    try { await f(); setContas(false); setComprovante(null); aoMudar(); } catch (e: any) { setErro(e.message); } finally { setOcupado(false); }
   };
 
   return (
     <div className="cartao">
       <div className="cartao-topo">
         <b className="texto uma-linha">{moeda(v.valor)}{mostrarNome ? ` · ${v.solicitanteNome}` : ''}</b>
-        <span className={`etiqueta ${CLASSE_VALE[v.situacao]}`}>{rotulo(ov.situacoesVale, v.situacao)}</span>
+        <span className={`etiqueta ${CLASSE_VALE[v.situacao]}`}>{situacaoVale(v, ov)}</span>
       </div>
       <div className="texto">{v.pericia ? `Perícia de ${v.pericia.clienteNome} · ${dataBr(v.pericia.data)}` : rotulo(ov.motivos, v.motivo)}</div>
       {!!v.descricao && <div className="mudo">{v.descricao}</div>}
-      <div className="mudo">Pedido em {quando(v.criadoEm)}{v.criadoPorNome !== v.solicitanteNome ? ` por ${v.criadoPorNome}` : ''}</div>
-      {v.situacao === 'pago' && !!v.pagoEm && <div className="mudo">Pago em {quando(v.pagoEm)} · {rotulo(ov.formasPagamento, v.formaPagamento)}</div>}
+      <div className="mudo">{v.antigo ? 'Lançado' : 'Pedido'} em {quando(v.criadoEm)}{v.criadoPorNome !== v.solicitanteNome ? ` por ${v.criadoPorNome}` : ''}</div>
+      {(v.situacao === 'pago' || v.antigo) && !!v.pagoEm && <div className="mudo">Pago em {v.antigo ? dataBr(v.pagoEm.slice(0, 10)) : quando(v.pagoEm)} · {rotulo(ov.formasPagamento, v.formaPagamento)}</div>}
       {v.situacao === 'recusado' && !!v.motivoRecusa && <p className="erro junto">Motivo: {v.motivoRecusa}</p>}
       {v.gasto !== undefined && (
         <div className="mudo">Gastou {moeda(v.gasto)}{sobra > 0 ? ` · sobrou ${moeda(sobra)}` : sobra < 0 ? ` · faltou ${moeda(-sobra)}` : ''}</div>
@@ -136,9 +147,10 @@ function CartaoVale({ v, ov, aoMudar, mostrarNome }: { v: Vale; ov: OpcoesVales;
           <input className="campo" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: devolvi o troco em dinheiro" />
         </div>
       )}
+      {!!comprovante && <EscolherComprovante itens={comprovante} aoMudar={setComprovante} ocupado={ocupado} />}
       {!!erro && <p className="erro junto">{erro}</p>}
       <div className="cartao-links">
-        {v.situacao === 'pago' && !contas && (
+        {v.situacao === 'pago' && !contas && !comprovante && (
           <button className="link" onClick={() => { setGasto(v.gasto !== undefined ? v.gasto.toFixed(2).replace('.', ',') : ''); setObs(v.prestacaoObs || ''); setContas(true); }}>
             {v.gasto === undefined ? 'Prestar contas' : 'Corrigir gasto'}
           </button>
@@ -149,7 +161,18 @@ function CartaoVale({ v, ov, aoMudar, mostrarNome }: { v: Vale; ov: OpcoesVales;
             <button className="link mudo-botao" onClick={() => setContas(false)}>Cancelar</button>
           </>
         )}
-        {aberto && !mostrarNome && (
+        {comprovante ? (
+          <>
+            <button className="link" disabled={ocupado || !comprovante.length} onClick={() => agir(() => mandarComprovante(v.id, comprovante))}>{ocupado ? 'Enviando…' : 'Enviar'}</button>
+            <button className="link mudo-botao" disabled={ocupado} onClick={() => { setComprovante(null); setErro(''); }}>Cancelar</button>
+          </>
+        ) : !contas && (
+          <>
+            {!!v.comprovante && <a className="link" href={v.comprovante.link} target="_blank" rel="noopener noreferrer">Ver comprovante</a>}
+            {v.podeEnviarComprovante && <button className="link" onClick={() => { setErro(''); setComprovante([]); }}>{v.comprovante ? 'Trocar comprovante' : 'Enviar comprovante'}</button>}
+          </>
+        )}
+        {aberto && !mostrarNome && !comprovante && (
           <button className="link vermelho-texto" disabled={ocupado} onClick={() => { if (confirm(`Cancelar o pedido de ${moeda(v.valor)}?`)) agir(() => cancelarVale(v.id)); }}>
             Cancelar pedido
           </button>
@@ -159,8 +182,9 @@ function CartaoVale({ v, ov, aoMudar, mostrarNome }: { v: Vale; ov: OpcoesVales;
   );
 }
 
-function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
-  ov: OpcoesVales; pericias: Pericia[]; inicial: string; aoPedir: () => void; aoCancelar: () => void;
+/** Pedido de vale. Com "antigo", registra um vale que já foi pago: pede a data, a forma e o comprovante do pagamento. */
+function PedirVale({ ov, pericias, inicial, antigo, aoPedir, aoCancelar }: {
+  ov: OpcoesVales; pericias: Pericia[]; inicial: string; antigo?: boolean; aoPedir: (aviso: string) => void; aoCancelar: () => void;
 }) {
   const abertas = pericias.filter((p) => p.situacao !== 'cancelada');
   const [motivo, setMotivo] = useState('pericia');
@@ -168,6 +192,10 @@ function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
   const [periciaId, setPericiaId] = useState(inicial || (abertas.length ? '' : 'nova'));
   const [valor, setValor] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [pagoEm, setPagoEm] = useState('');
+  const [forma, setForma] = useState('pix');
+  const [itens, setItens] = useState<Item[]>([]);
+  const comComprovante = antigo && !!ov.formasComComprovante?.includes(forma);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [rascunhoPericia, setRascunhoPericia] = useState(() => periciaVazia(ov));
@@ -178,6 +206,8 @@ function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
     if (!(n > 0)) return setErro('Informe o valor do vale.');
     if (motivo === 'pericia' && !periciaId) return setErro('Escolha a perícia ou cadastre uma nova.');
     if (motivo !== 'pericia' && !descricao.trim()) return setErro('Escreva para que é o dinheiro.');
+    if (antigo && !pagoEm) return setErro('Informe a data em que o vale foi pago.');
+    if (antigo && pagoEm > hoje()) return setErro('A data do pagamento não pode ser depois de hoje.');
     setOcupado(true);
     try {
       let id = periciaId;
@@ -187,8 +217,14 @@ function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
         id = (await criarPericia(rascunhoPericia)).id;
         setPericiaId(id); // se o vale falhar, não cadastra a perícia de novo
       }
-      await pedirVale({ motivo, periciaId: motivo === 'pericia' ? id : undefined, valor, descricao });
-      aoPedir();
+      const vale = await pedirVale({ motivo, periciaId: motivo === 'pericia' ? id : undefined, valor, descricao, ...(antigo ? { antigo, pagoEm: pagoEm, formaPagamento: forma } : {}) });
+      let aviso = !antigo ? 'Pedido enviado ao escritório. Acompanhe aqui a aprovação e o pagamento.'
+        : vale.situacao === 'pago' ? 'Vale antigo registrado.' : 'Vale antigo registrado. Falta o escritório confirmar.';
+      if (comComprovante && itens.length) {
+        // O vale já está registrado: se o comprovante falhar, a pessoa manda de novo pelo cartão do vale
+        try { await mandarComprovante(vale.id, itens); } catch (x: any) { aviso += ` O comprovante não foi enviado (${x.message}) Toque em "Enviar comprovante" no vale.`; }
+      }
+      aoPedir(aviso);
     } catch (e: any) {
       setErro(e.message);
     } finally {
@@ -198,7 +234,8 @@ function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
 
   const escolhida = pericias.find((p) => p.id === periciaId);
   return (
-    <Secao titulo="Pedir vale">
+    <Secao titulo={antigo ? 'Registrar vale antigo' : 'Pedir vale'}>
+      {antigo && <p className="mudo">Para dinheiro que você já recebeu antes de usar o app. O escritório só confirma: não é um novo pedido.</p>}
       <label className="rotulo">Para quê?</label>
       <div className="chips">
         {ov.motivos.map((m) => <Chip key={m.valor} rotulo={m.rotulo} ativo={motivo === m.valor} onClick={() => setMotivo(m.valor)} />)}
@@ -224,10 +261,21 @@ function PedirVale({ ov, pericias, inicial, aoPedir, aoCancelar }: {
 
       <label className="rotulo">Valor (R$) *</label>
       <input className="campo" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+      {antigo && (
+        <>
+          <label className="rotulo">Quando foi pago? *</label>
+          <input className="campo" type="date" max={hoje()} value={pagoEm} onChange={(e) => setPagoEm(e.target.value)} />
+          <label className="rotulo">Como foi pago?</label>
+          <div className="chips">
+            {ov.formasPagamento.map((f) => <Chip key={f.valor} rotulo={f.rotulo} ativo={forma === f.valor} onClick={() => setForma(f.valor)} />)}
+          </div>
+          {comComprovante && <EscolherComprovante itens={itens} aoMudar={setItens} ocupado={ocupado} />}
+        </>
+      )}
       <label className="rotulo">Descrição{motivo === 'pericia' ? '' : ' *'}</label>
       <textarea className="campo area" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: passagem de ida e volta e lanche do cliente" />
       {!!erro && <p className="erro junto">{erro}</p>}
-      <button className="botao" disabled={ocupado} onClick={enviar}>{ocupado ? 'Enviando…' : 'Enviar pedido'}</button>
+      <button className="botao" disabled={ocupado} onClick={enviar}>{ocupado ? 'Enviando…' : antigo ? 'Registrar vale' : 'Enviar pedido'}</button>
       <button type="button" className="link centralizado" onClick={aoCancelar}>Cancelar</button>
     </Secao>
   );

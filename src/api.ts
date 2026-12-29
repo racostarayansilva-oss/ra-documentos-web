@@ -145,6 +145,8 @@ export interface OpcoesVales {
   motivos: Opcao[];
   situacoesVale: Opcao[];
   formasPagamento: Opcao[];
+  /** Formas que aceitam comprovante. Só vem do servidor que já conhece vale antigo e comprovante. */
+  formasComComprovante?: string[];
 }
 
 export interface TotaisPericia { emAberto: number; pago: number; gasto: number; semPrestacao: number; vales: number; solicitantes: string[] }
@@ -179,6 +181,10 @@ export interface Vale {
   motivoRecusa?: string;
   pagoEm?: string;
   formaPagamento?: string;
+  /** Lançado depois do pagamento: enquanto "pedido", espera o escritório confirmar */
+  antigo?: boolean;
+  comprovante?: { link: string; enviadoEm: string; enviadoPorNome: string };
+  podeEnviarComprovante?: boolean;
   gasto?: number;
   prestacaoObs?: string;
 }
@@ -192,9 +198,13 @@ export const listarVales = () => chamar<{ vales: Vale[] }>('vales').then((r) => 
 export const listarPericias = () => chamar<{ pericias: Pericia[] }>('pericias').then((r) => r.pericias);
 export const criarPericia = (p: NovaPericia) => chamar<Pericia>('pericias', postar(p));
 export const alterarPericia = (id: string, p: Partial<NovaPericia>) => chamar<Pericia>(`pericias/${id}`, { method: 'PATCH', body: JSON.stringify(p) });
-export const pedirVale = (v: { motivo: string; periciaId?: string; valor: string; descricao: string }) => chamar<Vale>('vales', postar(v));
+export const pedirVale = (v: { motivo: string; periciaId?: string; valor: string; descricao: string; antigo?: boolean; pagoEm?: string; formaPagamento?: string }) => chamar<Vale>('vales', postar(v));
 export const cancelarVale = (id: string) => chamar<Vale>(`vales/${id}/cancelar`, postar({}));
 export const prestarContas = (id: string, gasto: string, obs: string) => chamar<Vale>(`vales/${id}/prestar-contas`, postar({ gasto, obs }));
+
+/** Envia o comprovante (PDF montado com as fotos ou PDFs escolhidos) de um vale pago por Pix ou transferência. */
+export const enviarComprovante = (id: string, pdf: Blob) =>
+  chamar<Vale>(`vales/${id}/comprovante`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf });
 
 /** 1234.5 → "R$ 1.234,50" */
 export const moeda = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

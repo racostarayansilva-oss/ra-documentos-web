@@ -35,7 +35,8 @@ O servidor, o painel do escritório e o app Android ficam no repositório
   fechar o app ou o Safari recarregar a página não apaga nada. O rascunho é apagado depois do envio e ao sair da conta.
 - **Meus envios:** situação de cada envio, atualizada sozinha enquanto há envio em andamento, com os links da pasta e do dossiê.
 - **Vales:** pedir dinheiro ao escritório (para uma perícia ou outro gasto), acompanhar a aprovação e o pagamento e prestar contas
-  (quanto foi gasto de fato). Em **Perícias**, cadastrar a perícia e registrar quem fez, quem levou o cliente e como foi.
+  (quanto foi gasto de fato). **Registrar vale antigo** serve para o que já foi pago antes de usar o app. Nos vales pagos por Pix ou
+  transferência, dá para enviar o comprovante (foto ou PDF). Em **Perícias**, cadastrar a perícia e registrar quem fez, quem levou o cliente e como foi.
   A aprovação e o pagamento ficam no painel do escritório.
 
 ### Diferença para o Android
