@@ -75,6 +75,18 @@ export interface Opcoes {
   pronto: { drive: boolean; ia: boolean };
 }
 
+export interface Andamento {
+  status: string;
+  rotulo: string;
+  tom: 'mudo' | 'ouro' | 'ok' | 'vermelho';
+  /** Só depois do protocolo */
+  viaRotulo?: string;
+  protocoladoEm?: string;
+  numero?: string;
+  observacao?: string;
+  historico: { em: string; texto: string; observacao?: string }[];
+}
+
 export interface Envio {
   id: string;
   clienteNome: string;
@@ -89,6 +101,10 @@ export interface Envio {
   arquivos?: { nome: string; link: string }[];
   resumo?: string;
   documentosFaltando?: string[];
+  /** Status do processo. Falta nos envios complementares e no servidor antigo. */
+  andamento?: Andamento;
+  /** O resumo da IA sem a frase do status que o servidor põe em `resumo` para o app antigo */
+  resumoAnalise?: string;
   autorNome: string;
 }
 

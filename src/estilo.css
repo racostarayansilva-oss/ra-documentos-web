@@ -172,3 +172,8 @@ details.dica summary { color: var(--ouro); font-weight: 700; cursor: pointer; }
 .escolha.ativo { border-color: var(--ouro); background: var(--ouro-claro); font-weight: 700; }
 .caixa-interna { border-left: 3px solid var(--ouro-claro); padding-left: 10px; margin-top: 8px; }
 .sucesso { cursor: pointer; }
+
+/* Status do processo em Meus envios */
+.observacao { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.passo { padding: 8px 0; border-top: 1px solid var(--linha); }
+summary.link { cursor: pointer; padding-left: 0; }
