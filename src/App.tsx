@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
   aoMudarLogin, entrar as entrarApi, enviar, formasLogin, lerToken, textoFormas, listarEnvios, opcoes as buscarOpcoes, sair as sairApi, trocarSenha,
-  type Envio, type FormasLogin, type Formulario, type Opcoes,
+  type Andamento, type Envio, type FormasLogin, type Formulario, type Opcoes,
 } from './api';
 import Scanner from './Scanner';
 import Vales from './Vales';
@@ -453,7 +453,7 @@ const ETAPAS: Record<Envio['etapa'], { rotulo: string; classe: string }> = {
   salvando: { rotulo: 'Salvando no Drive', classe: 'ouro' },
   analisando: { rotulo: 'IA analisando', classe: 'ouro' },
   separando: { rotulo: 'Separando documentos', classe: 'ouro' },
-  concluido: { rotulo: 'Concluído', classe: 'ok' },
+  concluido: { rotulo: 'Documentos separados', classe: 'ok' },
   erro: { rotulo: 'Erro', classe: 'vermelho' },
 };
 
@@ -489,7 +489,9 @@ function MeusEnvios({ ativa }: { ativa: boolean }) {
       {envios === null && !erro && <div className="girando" />}
       {envios?.length === 0 && <p className="mudo">Nenhum envio ainda.</p>}
       {envios?.map((e) => {
-        const et = ETAPAS[e.etapa] || ETAPAS.recebido;
+        const a = e.andamento;
+        // Enquanto os documentos são separados (ou deu erro), mostra isso; depois, o status do processo
+        const et = a && (a.viaRotulo || e.etapa === 'concluido') ? { rotulo: a.rotulo, classe: a.tom } : ETAPAS[e.etapa] || ETAPAS.recebido;
         return (
           <div key={e.id} className="cartao">
             <div className="cartao-topo">
@@ -499,10 +501,11 @@ function MeusEnvios({ ativa }: { ativa: boolean }) {
             <div className="mudo">
               {new Date(e.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · {e.paginas} pág. · {e.corretorNome}
             </div>
+            {!!a?.viaRotulo && <Processo a={a} />}
             {e.etapa === 'erro' && !!e.erro && <p className="erro junto">{e.erro}</p>}
             {e.etapa === 'concluido' && (
               <>
-                {!!e.resumo && <p className="texto resumo">{e.resumo}</p>}
+                {!!(e.resumoAnalise ?? (a ? '' : e.resumo)) && <p className="texto resumo">{e.resumoAnalise ?? e.resumo}</p>}
                 {!!e.documentosFaltando?.length && <div className="mudo">Falta: {e.documentosFaltando.join('; ')}</div>}
                 <div className="mudo">{e.arquivos?.length || 0} documento(s) separado(s)</div>
               </>
@@ -514,6 +517,29 @@ function MeusEnvios({ ativa }: { ativa: boolean }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Protocolo, observação do escritório e histórico do processo. */
+function Processo({ a }: { a: Andamento }) {
+  return (
+    <div className="caixa-interna">
+      <div className="texto">{a.viaRotulo}</div>
+      <div className="mudo">Protocolado em {a.protocoladoEm!.split('-').reverse().join('/')}{a.numero ? ` · nº ${a.numero}` : ''}</div>
+      {!!a.observacao && <p className={`texto observacao${a.tom === 'vermelho' ? ' vermelho-texto' : ''}`}>{a.observacao}</p>}
+      {a.historico.length > 1 && (
+        <details>
+          <summary className="link">Ver histórico</summary>
+          {[...a.historico].reverse().map((h, i) => (
+            <div key={i} className="passo">
+              <div className="texto">{h.texto}</div>
+              {!!h.observacao && <div className="texto observacao">{h.observacao}</div>}
+              <div className="mudo">{new Date(h.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+            </div>
+          ))}
+        </details>
+      )}
     </div>
   );
 }
